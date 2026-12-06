@@ -6,7 +6,7 @@ The runtime (orchestrator, JSON protocol, model profiles, on-demand agents, offl
 
 ## How it avoids made-up answers
 
-- **Vehicle first.** No diagnosis, price or procedure until make, model, year, version, engine, fuel, transmission and mileage are known (`garage/<car>/vehicle.md`). The team asks instead of guessing.
+- **Vehicle first.** No diagnosis, price or procedure until make, model, year, version, engine, fuel, transmission and mileage are known. Your own cars live in `config/garage.yaml` (git-ignored), validated and synced to `garage/<car>/vehicle.md` on every run; for any other car the team asks instead of guessing.
 - **Every fact is a claim with a source.** Reports list each claim with its kind, source, source tier (1 official or OEM, 2 reputable, 3 forum) and confidence. `orchestration/protocol.py` rejects a sourced claim without a tier, high confidence without a tier 1 source, any spec (torque, capacity, fluid standard) without a tier 1 source, and tier 3 above low confidence. "Unknown" is a valid answer.
 - **An independent fact-checker** re-opens the sources of every spec, procedure, price and legal claim before the answer reaches you. `orchestration/verify_gate.py` blocks the run from finishing until it has; if the orchestrator ends anyway, `main.py` warns that the answer is unverified.
 - **Safety levels.** Green, amber (tools, jack stands, tier 1 specs) or red (airbags, high voltage, fuel lines, AC refrigerant, spring compression): red work gets the risk and a referral, never steps, and the protocol rejects a red report that carries steps.
@@ -62,8 +62,11 @@ Brazilian recalls, fines and restrictions need a gov.br login (Senatran portal o
 
 ```bash
 pip install -r orchestration/requirements.txt
-cp -r garage/_template garage/onix-2019   # fill in vehicle.md (garage/ is git-ignored)
-python orchestration/main.py "Meu Onix (garage/onix-2019/vehicle.md) mostra P0301 e treme em marcha lenta"
+cp config/garage.example.yaml config/garage.yaml   # your cars (git-ignored), then fill it in
+python orchestration/garage.py                      # validate, sync to garage/<car>/vehicle.md, list missing fields
+python orchestration/main.py "Meu carro mostra P0301 e treme em marcha lenta"   # uses the default car
+python orchestration/main.py "Quanto vale?" --car hilux                         # another of your cars
+python orchestration/main.py "Vale a pena este HB20 2019 por R$ 58 mil?" --no-car   # not one of yours
 python orchestration/main.py --dry-run                      # agents and models, no API call
 python orchestration/main.py "..." --profile economy        # cheapest models
 python orchestration/main.py "..." --model mechanic=opus    # one agent stronger
@@ -78,7 +81,7 @@ agents/<name>/      CLAUDE.md (prompt) + config.yaml (model, tools, limits, on_d
 workflows/          automotive.md: paths, call budgets, INTAKE / SAFETY / VERIFY gates
 shared/             evidence and safety rules, brief and report formats, JSON schemas
 tools/              fipe.py, nhtsa.py, dtc.py
-config/             models.yaml (profiles), mcp.yaml (optional OBD-II)
+config/             models.yaml (profiles), mcp.yaml (optional OBD-II), garage.yaml (your cars, git-ignored)
 orchestration/      runner, protocol, gates, evals, offline tests
 garage/             your cars (git-ignored except _template/)
 research/           source survey and design choices
