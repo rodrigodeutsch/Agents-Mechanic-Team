@@ -1,0 +1,6 @@
+.DS_Store
+.claude/agents/
+.venv/
+CLAUDE.local.md
+__pycache__/
+evals/results/
