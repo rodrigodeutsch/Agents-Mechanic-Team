@@ -1,0 +1,5 @@
+model: haiku
+tools: [Read, Grep, Glob, Write, WebSearch, WebFetch]
+description: "Brazilian vehicle paperwork: IPVA, licensing, transfer, fines, insurance basics and recalls, by state and year, from official sources."
+max_turns: 20
+on_demand: [ipva, licenciamento, licensing, multa, multas, fine, fines, transferência, transferencia, transfer, documento, documentos, documentation, crlv, crv, detran, senatran, recall, recalls, seguro, insurance, despachante, cnh, emplacamento]

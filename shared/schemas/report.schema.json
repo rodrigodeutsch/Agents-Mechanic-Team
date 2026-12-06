@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report.schema.json",
+  "title": "Subagent report (subagent -> orchestrator)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "task",
+    "status",
+    "summary",
+    "next"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "task": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,32}$"
+    },
+    "status": {
+      "enum": [
+        "done",
+        "blocked",
+        "needs_input"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmd",
+          "ok"
+        ],
+        "properties": {
+          "cmd": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "out": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "next": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "claims": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "$ref": "#/$defs/claim"
+      },
+      "description": "factual claims behind the answer, each with its source; checked by protocol.check_evidence"
+    },
+    "safety": {
+      "$ref": "#/$defs/safety"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "needs_input"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "open_questions"
+        ],
+        "properties": {
+          "open_questions": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "severity",
+        "where",
+        "note"
+      ],
+      "properties": {
+        "severity": {
+          "enum": [
+            "blocker",
+            "major",
+            "minor",
+            "info"
+          ]
+        },
+        "where": {
+          "type": "string",
+          "pattern": "^\\S+:\\d+(-\\d+)?$",
+          "description": "file:line or file:start-end"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "suggestion": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "kind",
+        "conf"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^C[0-9]{1,3}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "kind": {
+          "enum": [
+            "spec",
+            "procedure",
+            "diagnosis",
+            "price",
+            "legal",
+            "fact"
+          ],
+          "description": "spec: torque, capacity, fluid standard, clearance, part number"
+        },
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "URL, repo file or the tool command that produced it"
+        },
+        "tier": {
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "description": "1 official or OEM for this vehicle, 2 reputable secondary, 3 forum, video or anecdote"
+        },
+        "conf": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ]
+        },
+        "hazards": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    }
+  }
+}

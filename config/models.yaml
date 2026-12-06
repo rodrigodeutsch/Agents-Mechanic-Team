@@ -1,0 +1,32 @@
+# Model per agent, by profile. One place to make the team cheaper or stronger.
+#
+# Each agent's defaults live in agents/<name>/config.yaml. A profile lists only what it
+# changes: `model` (haiku, sonnet, opus, inherit or a full model id) and `effort` (low to
+# max, or null to drop it). "*" applies to every agent, then an agent's own entry wins.
+#
+# Pick a profile per run, highest priority last:
+#   default below < TEAM_PROFILE env var < --profile flag
+# and override single agents on top of the profile:
+#   TEAM_MODEL_<AGENT>=opus env var (TEAM_MODEL_FACT_CHECKER) < --model fact-checker=opus
+#
+# Trade-offs per profile: README.md, "Cost".
+# Compare profiles with data: python orchestration/evals.py --profile economy --profile balanced
+
+default: balanced
+
+profiles:
+  # Haiku everywhere except the fact-checker, the guard that catches the others' mistakes.
+  # Cheapest; check routing and report failures with the evals first.
+  economy:
+    "*": {model: haiku, effort: null}
+    fact-checker: {model: sonnet, effort: medium}
+
+  # agents/*/config.yaml as is: Sonnet where judgment matters (orchestrator, mechanic,
+  # fact-checker), Haiku for lookups (prices, maintenance, buying, paperwork).
+  balanced: {}
+
+  # Opus where a wrong call costs the most: diagnosis, verification and routing.
+  max-quality:
+    orchestrator: {model: opus, effort: high}
+    mechanic: {model: opus, effort: high}
+    fact-checker: {model: opus, effort: high}
