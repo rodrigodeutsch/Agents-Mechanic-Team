@@ -53,6 +53,9 @@ async def run(request: str, mode: str, usage_out: Path | None,
     # Usage goes to stderr so stdout stays just the orchestrator's answer.
     print(f"\n[agents] {', '.join(record.agents_invoked) or 'none'}", file=sys.stderr)
     print(f"[usage]  {format_usage(record)}", file=sys.stderr)
+    if record.unverified:
+        print("[verify] WARNING: this answer has specs, procedures, prices or legal claims that "
+              "were not fact-checked. Treat them as unverified.", file=sys.stderr)
     if usage_out:
         usage_out.write_text(json.dumps(record.to_dict(), indent=2), encoding="utf-8")
 

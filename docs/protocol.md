@@ -20,6 +20,8 @@ Why JSON: briefs and reports are parsed by a program before a model reads them, 
 
 ## Where it is enforced
 
+- **VERIFY gate** (`orchestration/verify_gate.py`, Agent SDK only): a `PostToolUse` hook on the Agent tool reads each report; a `done` report with a `safety` level or a `spec`, `procedure`, `price` or `legal` claim must be followed by a `fact-checker` report, or the orchestrator's `Stop` is blocked once. A second stop ends the run marked `unverified`.
+
 - **Agent SDK** (`orchestration/runner.py`, used by `main.py` and `evals.py`): `protocol.sdk_hooks()` adds a `PreToolUse` hook on the Agent tool that denies a delegation whose prompt is not a valid brief, with the errors, so the orchestrator resends it; and a `SubagentStop` hook that sends an invalid report back to the subagent once to fix.
 - **Native Claude Code**: add the same checks as command hooks in `.claude/settings.json`:
 

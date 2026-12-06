@@ -7,3 +7,6 @@ effort: medium
 bash_allow:
   - "python3 tools/dtc.py *"
   - "python3 tools/nhtsa.py *"
+# Optional live OBD-II (config/mcp.yaml). Reads always; clearing codes only with --allow-write.
+mcp_servers: [obd]
+mcp_write: true
