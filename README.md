@@ -1,92 +1,96 @@
 # Agents Mechanic Team
 
-A multi-agent automotive team on Claude, for owners who want factual answers and to repair their own car with confidence: Brazilian prices (FIPE, listings, parts), diagnosis from symptoms and fault codes, DIY repair guides with safety levels, maintenance plans, used-car checks and paperwork (IPVA, licensing, recalls).
+Um time de agentes automotivos no Claude, para quem quer respostas com checagem de fatos e consertar o próprio carro com confiança: preços no Brasil (FIPE, anúncios, peças), diagnóstico a partir de sintomas e códigos de falha, guias de reparo faça-você-mesmo com nível de segurança, plano de manutenção, checagem de usado antes da compra e documentação (IPVA, licenciamento, recall).
 
-The runtime (orchestrator, JSON protocol, model profiles, on-demand agents, offline tests) comes from [claude-agents-dev-team](https://github.com/rodrigodeutsch/claude-agents-dev-team). Design and source choices: `research/automotive-team-survey.md`.
+O motor (orquestrador, protocolo JSON, perfis de modelo, agentes sob demanda, testes offline) vem do [claude-agents-dev-team](https://github.com/rodrigodeutsch/claude-agents-dev-team). Escolhas de desenho e de fontes: `research/automotive-team-survey.md`.
 
-## How it avoids made-up answers
+## Como ele evita respostas inventadas
 
-- **Vehicle first.** No diagnosis, price or procedure until make, model, year, version, engine, fuel, transmission and mileage are known. Your own cars live in `config/garage.yaml` (git-ignored), validated and synced to `garage/<car>/vehicle.md` on every run; for any other car the team asks instead of guessing.
-- **Every fact is a claim with a source.** Reports list each claim with its kind, source, source tier (1 official or OEM, 2 reputable, 3 forum) and confidence. `orchestration/protocol.py` rejects a sourced claim without a tier, high confidence without a tier 1 source, any spec (torque, capacity, fluid standard) without a tier 1 source, and tier 3 above low confidence. "Unknown" is a valid answer.
-- **An independent fact-checker** re-opens the sources of every spec, procedure, price and legal claim before the answer reaches you. `orchestration/verify_gate.py` blocks the run from finishing until it has; if the orchestrator ends anyway, `main.py` warns that the answer is unverified.
-- **Safety levels.** Green, amber (tools, jack stands, tier 1 specs) or red (airbags, high voltage, fuel lines, AC refrigerant, spring compression): red work gets the risk and a referral, never steps, and the protocol rejects a red report that carries steps.
+- **Carro primeiro.** Nada de diagnóstico, preço ou procedimento sem marca, modelo, ano, versão, motor, combustível, câmbio e km. Seus carros ficam em `config/garage.yaml` (fora do git), validados e copiados para `garage/<carro>/vehicle.md` a cada execução; para qualquer outro carro, o time pergunta em vez de chutar.
+- **Todo fato é uma afirmação com fonte.** Os relatórios listam cada afirmação com tipo, fonte, nível da fonte (1 oficial ou da montadora, 2 confiável, 3 fórum) e confiança. O `orchestration/protocol.py` rejeita fonte sem nível, confiança alta sem fonte de nível 1, qualquer especificação (torque, capacidade, norma de fluido) sem fonte de nível 1, e fonte de nível 3 acima de confiança baixa. "Desconhecido" é uma resposta válida.
+- **Um checador de fatos independente** reabre as fontes de toda especificação, procedimento, preço e afirmação legal antes de a resposta chegar a você. O `orchestration/verify_gate.py` impede que a execução termine antes disso; se o orquestrador encerrar mesmo assim, o `main.py` avisa que a resposta não foi verificada.
+- **Níveis de segurança.** Verde, âmbar (ferramentas, cavaletes, especificações de nível 1) ou vermelho (airbag, alta tensão de híbridos e elétricos, linhas de combustível, gás do ar-condicionado, compressão de molas): no vermelho você recebe o risco e a indicação de um profissional, nunca o passo a passo, e o protocolo rejeita um relatório vermelho com passos.
 
-## Who talks to whom
+## Quem fala com quem
 
 ```mermaid
 flowchart LR
-    H([You]) <--> O[orchestrator]
+    H([Você]) <--> O[orchestrator]
     O -->|brief| M[mechanic]
     O -->|brief| P[price-analyst]
-    O -.->|on demand| MP[maintenance-planner]
-    O -.->|on demand| B[buying-inspector]
-    O -.->|on demand| PA[paperwork-advisor]
-    M & P & MP & B & PA -->|report with claims| O
-    O -->|artifacts + claim ids| F[fact-checker]
-    F -->|findings| O
-    M & P & F -.-> T[(tools: FIPE, NHTSA, DTC)]
-    M -.->|optional, read-only| OBD[(OBD-II adapter)]
+    O -.->|sob demanda| MP[maintenance-planner]
+    O -.->|sob demanda| B[buying-inspector]
+    O -.->|sob demanda| PA[paperwork-advisor]
+    M & P & MP & B & PA -->|relatório com afirmações| O
+    O -->|arquivos + ids das afirmações| F[fact-checker]
+    F -->|apontamentos| O
+    M & P & F -.-> T[(ferramentas: FIPE, NHTSA, DTC)]
+    M -.->|opcional, só leitura| OBD[(adaptador OBD-II)]
 ```
 
-Everything goes through the orchestrator: agents never call each other or you. Briefs and reports are strict JSON (`docs/protocol.md`).
+Tudo passa pelo orquestrador: os agentes nunca chamam uns aos outros nem você. Briefs e relatórios são JSON estrito (`docs/protocol.md`).
 
-## Agents
+## Agentes
 
-| Agent | Does | Model | Loaded | Writes |
+| Agente | Faz | Modelo | Carrega | Escreve em |
 |---|---|---|---|---|
-| orchestrator | Intake, routing, gates, final answer in your language | sonnet | always | `garage/*/vehicle.md` |
-| mechanic | Diagnosis, test plan, DIY repair guides | sonnet | always | `garage/*/repairs/` |
-| price-analyst | FIPE, comparable listings, fair range, parts prices | haiku | always | `garage/*/prices/` |
-| fact-checker | Re-checks every claim against its source | sonnet | always | nothing |
-| maintenance-planner | Schedule and fluids from the owner's manual | haiku | on demand | `garage/*/maintenance/` |
-| buying-inspector | Used-car checks and deal breakers | haiku | on demand | `garage/*/purchase/` |
-| paperwork-advisor | IPVA, licensing, transfer, fines, recalls | haiku | on demand | `garage/*/paperwork/` |
+| orchestrator | Triagem, roteamento, gates, resposta final no seu idioma | sonnet | sempre | `garage/*/vehicle.md` |
+| mechanic | Diagnóstico, plano de testes, guias de reparo | sonnet | sempre | `garage/*/repairs/` |
+| price-analyst | FIPE, anúncios comparáveis, faixa justa, preço de peças | haiku | sempre | `garage/*/prices/` |
+| fact-checker | Confere cada afirmação na fonte | sonnet | sempre | nada |
+| maintenance-planner | Plano de revisões e fluidos pelo manual do proprietário | haiku | sob demanda | `garage/*/maintenance/` |
+| buying-inspector | Checagem de usado e motivos para desistir da compra | haiku | sob demanda | `garage/*/purchase/` |
+| paperwork-advisor | IPVA, licenciamento, transferência, multas, recall | haiku | sob demanda | `garage/*/paperwork/` |
 
-On-demand agents load only when the request has one of their keywords, in Portuguese or English (`on_demand` in `agents/<name>/config.yaml`), or with `--with <agent>`. Paths and gates: `workflows/automotive.md`.
+Os agentes sob demanda só entram quando o pedido tem uma das palavras-chave deles, em português ou inglês (`on_demand` em `agents/<nome>/config.yaml`), ou com `--with <agente>`. Caminhos e gates: `workflows/automotive.md`.
 
-## Data tools
+## Ferramentas de dados
 
-Numbers come from tools, not from model memory. Each prints the source's JSON with its URL and retrieval time, so a claim can cite it. Standard library only; agents may run only these (`bash_allow`).
+Os números vêm de ferramentas, não da memória do modelo. Cada uma imprime o JSON da fonte com a URL e o horário da consulta, para a afirmação poder citá-la. Só biblioteca padrão do Python; os agentes só podem rodar estas (`bash_allow`).
 
-| Tool | Source | Use |
+| Ferramenta | Fonte | Uso |
 |---|---|---|
-| `python3 tools/fipe.py search chevrolet onix 1.0`, `price`, `code`, `history` | FIPE API v2 (free; 500 requests a day, 1,000 with a free `FIPE_API_TOKEN`) | Reference price of a car |
-| `python3 tools/nhtsa.py recalls\|complaints MAKE MODEL YEAR`, `vin VIN` | NHTSA (free, no key) | US-market recalls and complaints as leads, VIN decoding |
-| `python3 tools/dtc.py P0301` | Offline, SAE J2012 structure | What a fault code's characters mean; never the description |
+| `python3 tools/fipe.py search chevrolet onix 1.0`, `price`, `code`, `history` | API FIPE v2 (grátis; 500 consultas por dia, 1.000 com um `FIPE_API_TOKEN` gratuito) | Preço de referência do carro |
+| `python3 tools/nhtsa.py recalls\|complaints MARCA MODELO ANO`, `vin CHASSI` | NHTSA (grátis, sem chave) | Recalls e reclamações do mercado americano como pista; decodificação de chassi |
+| `python3 tools/dtc.py P0301` | Offline, estrutura SAE J2012 | O que cada caractere do código de falha significa; nunca a descrição |
 
-**Optional live OBD-II.** With an ELM327 adapter and [petrpatek/obd2-mcp-server](https://github.com/petrpatek/obd2-mcp-server), set `OBD2_MCP_BIN` and `OBD2_MCP_MODE` (`--mock` or `--ble`) and the mechanic reads codes, freeze frame and live data. Clearing codes is a write: `orchestration/mcp_gate.py` denies it unless you run with `--allow-write`. Without the variables the server is left out.
+**OBD-II ao vivo (opcional).** Com um adaptador ELM327 e o [petrpatek/obd2-mcp-server](https://github.com/petrpatek/obd2-mcp-server), defina `OBD2_MCP_BIN` e `OBD2_MCP_MODE` (`--mock` ou `--ble`) e o mecânico lê códigos, freeze frame e dados ao vivo. Apagar códigos é uma escrita: o `orchestration/mcp_gate.py` bloqueia, a não ser que você rode com `--allow-write`. Sem as variáveis, o servidor fica de fora.
 
-Brazilian recalls, fines and restrictions need a gov.br login (Senatran portal or the Carteira Digital de Trânsito app), so the team gives you the steps instead.
+Recall, multas e restrições no Brasil exigem login gov.br (Portal de Serviços da Senatran ou o app Carteira Digital de Trânsito), então o time te passa os passos em vez de consultar sozinho.
 
-## Usage
+## Uso
 
 ```bash
 pip install -r orchestration/requirements.txt
-cp config/garage.example.yaml config/garage.yaml   # your cars (git-ignored), then fill it in
-python orchestration/garage.py                      # validate, sync to garage/<car>/vehicle.md, list missing fields
-python orchestration/main.py "Meu carro mostra P0301 e treme em marcha lenta"   # uses the default car
-python orchestration/main.py "Quanto vale?" --car hilux                         # another of your cars
-python orchestration/main.py "Vale a pena este HB20 2019 por R$ 58 mil?" --no-car   # not one of yours
-python orchestration/main.py --dry-run                      # agents and models, no API call
-python orchestration/main.py "..." --profile economy        # cheapest models
-python orchestration/main.py "..." --model mechanic=opus    # one agent stronger
-python -m unittest discover orchestration                   # offline tests, no API key
-python orchestration/evals.py --dry-run                     # routing cases
+cp config/garage.example.yaml config/garage.yaml   # seus carros (fora do git); depois preencha
+python orchestration/garage.py                      # valida, gera garage/<carro>/vehicle.md, lista o que falta
+python orchestration/main.py "Meu carro mostra P0301 e treme em marcha lenta"   # usa o carro padrão
+python orchestration/main.py "Quanto vale?" --car hilux                         # outro carro seu
+python orchestration/main.py "Vale a pena este HB20 2019 por R$ 58 mil?" --no-car   # carro que não é seu
+python orchestration/main.py --dry-run                      # agentes e modelos, sem chamar a API
+python orchestration/main.py "..." --profile economy        # modelos mais baratos
+python orchestration/main.py "..." --model mechanic=opus    # um agente mais forte
+python -m unittest discover orchestration                   # testes offline, sem chave de API
+python orchestration/evals.py --dry-run                     # casos de roteamento
 ```
 
-## Structure
+## Estrutura
 
 ```
-agents/<name>/      CLAUDE.md (prompt) + config.yaml (model, tools, limits, on_demand)
-workflows/          automotive.md: paths, call budgets, INTAKE / SAFETY / VERIFY gates
-shared/             evidence and safety rules, brief and report formats, JSON schemas
+agents/<nome>/      CLAUDE.md (prompt) + config.yaml (modelo, ferramentas, limites, on_demand)
+workflows/          automotive.md: caminhos, orçamento de chamadas, gates INTAKE / SAFETY / VERIFY
+shared/             regras de evidência e segurança, formatos de brief e relatório, schemas JSON
 tools/              fipe.py, nhtsa.py, dtc.py
-config/             models.yaml (profiles), mcp.yaml (optional OBD-II), garage.yaml (your cars, git-ignored)
-orchestration/      runner, protocol, gates, evals, offline tests
-garage/             your cars (git-ignored except _template/)
-research/           source survey and design choices
+config/             models.yaml (perfis), mcp.yaml (OBD-II opcional), garage.yaml (seus carros, fora do git)
+orchestration/      runner, protocolo, gates, evals, testes offline
+garage/             seus carros (fora do git, exceto _template/)
+research/           levantamento de fontes e escolhas de desenho
 ```
 
-## Cost
+## Custo
 
-Cost matters more than speed: Sonnet only where judgment matters (orchestrator, mechanic, fact-checker), Haiku for lookups, Opus never by default. Profiles in `config/models.yaml`: `economy` (Haiku everywhere except the fact-checker), `balanced` (default), `max-quality` (Opus for the orchestrator, mechanic and fact-checker). Compare them with `python orchestration/evals.py --profile economy --profile balanced`.
+Custo importa mais que velocidade: Sonnet só onde o julgamento importa (orquestrador, mecânico, checador de fatos), Haiku para consultas, Opus nunca por padrão. Perfis em `config/models.yaml`: `economy` (Haiku em tudo, menos o checador de fatos), `balanced` (padrão) e `max-quality` (Opus para orquestrador, mecânico e checador de fatos). Compare com `python orchestration/evals.py --profile economy --profile balanced`.
+
+## Idioma
+
+Este README é em português porque o projeto é para o Brasil. Código, prompts dos agentes, briefs, relatórios, commits e PRs continuam em inglês (`CLAUDE.md`); a resposta final do time segue o idioma da sua pergunta.
