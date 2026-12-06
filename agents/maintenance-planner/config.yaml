@@ -1,0 +1,5 @@
+model: haiku
+tools: [Read, Grep, Glob, Write, WebSearch, WebFetch]
+description: "Maintenance schedule, fluid specs and service history from the owner's manual. Use for revisions, oil changes, 'what is due at X km'."
+max_turns: 20
+on_demand: [maintenance, manutenção, manutencao, revisão, revisao, revisões, service schedule, oil change, troca de óleo, troca de oleo, óleo, oleo, fluid, fluido, filtro, filter, correia, timing belt, plano de manutenção]

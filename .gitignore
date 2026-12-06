@@ -4,3 +4,5 @@
 CLAUDE.local.md
 __pycache__/
 evals/results/
+garage/*
+!garage/_template/

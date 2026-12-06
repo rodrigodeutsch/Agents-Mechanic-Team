@@ -1,0 +1,3 @@
+claude-agent-sdk
+pyyaml
+jsonschema>=4.18

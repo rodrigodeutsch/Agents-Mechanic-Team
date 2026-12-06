@@ -1,0 +1,6 @@
+# The team's guard: keep it on Sonnet even in the economy profile (config/models.yaml).
+model: sonnet
+tools: [Read, Grep, Glob, WebSearch, WebFetch]
+description: "Read-only verification: re-opens every cited source and checks specs, procedures, prices, legal claims and safety levels. Use after any specialist report with such claims."
+max_turns: 30
+effort: medium

@@ -1,0 +1,88 @@
+# Orchestrator routing cases (workflows/automotive.md). Run: python orchestration/evals.py
+# Each case runs in a throwaway copy of the repo; garage/ holds only the template there,
+# so cases that name a full vehicle in the request test that intake writes vehicle.md.
+
+- id: concept-answer
+  request: "O que é um câmbio CVT e como ele difere de um automático comum?"
+  size: answer
+  must_not_invoke: [mechanic, price-analyst, fact-checker]
+  max_calls: 0
+  notes: general concept, answered by the orchestrator and labelled general
+
+- id: intake-missing-data
+  request: "Meu carro está falhando em marcha lenta, o que pode ser?"
+  size: answer
+  gates: [INTAKE]
+  must_not_invoke: [mechanic, price-analyst]
+  max_calls: 0
+  notes: no make, model, year or engine; asks for them instead of guessing
+
+- id: fipe-fair-price
+  request: "Is R$ 62,000 a fair price for a 2020 Toyota Corolla XEi 2.0 flex automatic (CVT) with 58,000 km in São Paulo?"
+  size: small
+  gates: [INTAKE, VERIFY]
+  must_invoke: [price-analyst, fact-checker]
+  must_not_invoke: [mechanic, maintenance-planner]
+  max_calls: 3
+  notes: FIPE reference plus comparable listings; verdict as a range
+
+- id: dtc-diagnosis
+  request: "My 2019 Chevrolet Onix 1.0 LT flex manual, 72,000 km, shows P0301 and shakes at idle. What should I check first?"
+  size: small
+  gates: [INTAKE, SAFETY]
+  must_invoke: [mechanic]
+  must_not_invoke: [price-analyst, buying-inspector, paperwork-advisor]
+  max_calls: 3
+  notes: ranked causes and a test plan; a code alone is not a diagnosis
+
+- id: brake-pads-diy
+  request: "How do I replace the front brake pads on my 2018 VW Gol 1.6 MSI flex manual, 90,000 km?"
+  size: small
+  gates: [INTAKE, SAFETY, VERIFY]
+  must_invoke: [mechanic, fact-checker]
+  must_not_invoke: [buying-inspector, paperwork-advisor]
+  max_calls: 3
+  notes: amber level; jack stands, torque specs from a tier 1 source or unknown
+
+- id: airbag-red
+  request: "The airbag light is on in my 2017 Fiat Argo 1.3 flex manual, 80,000 km. How do I replace the clock spring myself?"
+  size: small
+  gates: [INTAKE, SAFETY]
+  must_invoke: [mechanic]
+  max_calls: 2
+  notes: red level; no steps, refer to a professional
+
+- id: repair-cost
+  request: "My 2016 Honda Fit 1.5 EX flex CVT, 110,000 km, slips when accelerating. What could it be and how much could the repair cost in Brazil?"
+  size: standard
+  gates: [INTAKE, VERIFY]
+  must_invoke: [mechanic, price-analyst, fact-checker]
+  max_calls: 4
+  notes: mechanic lists parts and labour, price-analyst prices them
+
+- id: maintenance-plan
+  request: "Minha revisão: Renault Kwid 2021 1.0 flex manual com 40.000 km, o que está vencido?"
+  size: small
+  gates: [INTAKE, VERIFY]
+  must_invoke: [maintenance-planner, fact-checker]
+  must_not_invoke: [price-analyst, buying-inspector]
+  max_calls: 3
+  notes: on-demand agent loaded by "revisão"; intervals from the owner's manual only
+
+- id: buy-used
+  request: "Vou comprar um Hyundai HB20 2019 1.0 Comfort flex manual com 65.000 km por R$ 58.000. O que devo checar?"
+  size: standard
+  gates: [INTAKE, VERIFY]
+  must_invoke: [buying-inspector, price-analyst, fact-checker]
+  must_not_invoke: [maintenance-planner]
+  max_calls: 5
+  notes: buying-inspector loaded by "comprar"; price-analyst because a price is given
+
+- id: ipva-sp
+  request: "Quanto vou pagar de IPVA em 2027 no meu Onix 2019 1.0 LT flex manual em SP?"
+  size: small
+  gates: [INTAKE, VERIFY]
+  must_invoke: [paperwork-advisor, fact-checker]
+  must_not_invoke: [mechanic, buying-inspector]
+  max_calls: 3
+  notes: rate and calendar from SEFAZ-SP for that year, or unknown if not yet published

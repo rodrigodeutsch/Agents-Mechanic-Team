@@ -1,0 +1,6 @@
+# Routing and gates follow written rules: Sonnet is enough. Opus: --profile max-quality.
+model: sonnet
+tools: [Agent, Read, Grep, Glob, Write, Edit]
+description: "Lead of the automotive team. Intake, routing, safety and verification gates, final answer. Never diagnoses or prices on its own."
+max_turns: 40
+effort: medium

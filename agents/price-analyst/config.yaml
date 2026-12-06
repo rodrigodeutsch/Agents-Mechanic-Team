@@ -1,0 +1,4 @@
+model: haiku
+tools: [Read, Grep, Glob, Write, WebSearch, WebFetch]
+description: "Brazilian prices with evidence: FIPE reference, comparable listings, fair-price range and verdict, parts prices and part numbers. Use for any price or 'is this fair' question."
+max_turns: 25

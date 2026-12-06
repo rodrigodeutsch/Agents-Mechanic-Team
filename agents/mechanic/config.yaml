@@ -1,0 +1,5 @@
+model: sonnet
+tools: [Read, Grep, Glob, Write, WebSearch, WebFetch]
+description: "Diagnosis from symptoms and fault codes, ranked causes with a test plan, and DIY repair guides with a safety level. Use for any problem with a real car or 'how do I fix X'."
+max_turns: 30
+effort: medium
