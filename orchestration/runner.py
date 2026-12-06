@@ -14,6 +14,7 @@ from loader import (BASE, active_agents, apply_profile, load_orchestrator, load_
                     profile_name, with_from_env)
 from mcp_config import load_mcp, resolve
 from protocol import sdk_hooks
+from verify_gate import VerifyGate
 
 # The subagent tool was called "Task" in older Claude Code versions.
 AGENT_TOOL_NAMES = {"Agent", "Task"}
@@ -38,6 +39,8 @@ class RunRecord:
     # when the report is not valid JSON. A quality signal for comparing model profiles.
     reports: list[dict[str, Any]] = field(default_factory=list)
     agent_call_ids: dict[str, str] = field(default_factory=dict)  # tool_use id -> agent
+    # True when the run ended with checkable claims no fact-checker saw (verify_gate.py).
+    unverified: bool = False
 
     @property
     def unique_agents(self) -> list[str]:
@@ -155,9 +158,10 @@ def build_options(cwd: Path = BASE, mode: str = "with-approval", max_turns: int 
                   max_budget_usd: float | None = None, max_agent_calls: int | None = None,
                   profile: str | None = None, models: list[str] | None = None,
                   request: str | None = None, with_agents: list[str] | None = None,
-                  allow_write: bool = False):
+                  allow_write: bool = False, gate: VerifyGate | None = None):
     """The only place a run's SDK options are built: always the orchestrator, with its
-    subagents, the protocol hooks and the optional limits."""
+    subagents, the protocol hooks, the VERIFY gate (`gate`, a new one if not given) and the
+    optional limits."""
     from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, HookMatcher
     from bash_policy import sdk_hook
     import mcp_gate
@@ -183,6 +187,8 @@ def build_options(cwd: Path = BASE, mode: str = "with-approval", max_turns: int 
     policies = {n: a["bash_allow"] for n, a in subagents.items() if "Bash" in a["tools"]}
     # JSON brief/report protocol (docs/protocol.md), then the optional limits.
     hooks = sdk_hooks()
+    for event, matchers in (gate or VerifyGate()).sdk_hooks().items():
+        hooks.setdefault(event, []).extend(matchers)
     pre_tool = hooks["PreToolUse"]
     if policies:
         pre_tool.append(HookMatcher(matcher="Bash", hooks=[sdk_hook(policies)]))
@@ -259,14 +265,16 @@ async def run_request(request: str, mode: str, cwd: Path = BASE,
     the orchestrator receives it in the prompt."""
     from claude_agent_sdk import query
 
+    gate = VerifyGate()
     options = build_options(cwd, mode, max_turns, max_budget_usd, max_agent_calls, profile, models,
-                            request, with_agents, allow_write)
+                            request, with_agents, allow_write, gate)
     prompt = f"Mode: {mode}\n\nRequest:\n{request}"
     record = RunRecord()
     async for message in query(prompt=prompt, options=options):
         apply_message(record, message)
         if on_message:
             on_message(message)
+    record.unverified = gate.unverified
     return record
 
 

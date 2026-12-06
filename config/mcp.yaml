@@ -1,0 +1,25 @@
+# MCP servers the agents may use. An agent lists the ones it needs in its config.yaml
+# (`mcp_servers`); only that agent gets them, and it sees them as mcp__<server>__<tool>.
+#
+# No secrets here: ${VAR} is read from the environment when a run starts. A server whose
+# variables are not set is left out of the run with a warning, so the team works without it.
+#
+# Write gate (orchestration/mcp_gate.py): a tool matching the server's `read_tools`
+# (fnmatch patterns on the tool name) is a read. Anything else changes something outside
+# the run and is denied unless the agent has `mcp_write: true` AND the run was started with
+# --allow-write (TEAM_ALLOW_WRITE=1 in native Claude Code). Unknown tool names fail closed.
+
+servers:
+  # Optional live OBD-II through an ELM327 adapter: petrpatek/obd2-mcp-server (MIT, young
+  # project: pin a commit). Install it per its README, then set
+  #   OBD2_MCP_BIN=/path/to/obd2-mcp-server/.venv/bin/obd2-mcp
+  #   OBD2_MCP_MODE=--mock   (simulated car, no hardware) or --ble (Bluetooth adapter)
+  # Reads: read_dtc, get_live_data, get_freeze_frame, get_vehicle_info, list_modules,
+  # explain_dtc. clear_dtc erases the codes and freeze-frame data a diagnosis needs, so it
+  # is a write: denied unless --allow-write.
+  obd:
+    read_tools: ["read_*", "get_*", "list_*", "explain_*"]
+    config:
+      type: stdio
+      command: "${OBD2_MCP_BIN}"
+      args: ["${OBD2_MCP_MODE}"]

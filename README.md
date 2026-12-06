@@ -8,8 +8,27 @@ The runtime (orchestrator, JSON protocol, model profiles, on-demand agents, offl
 
 - **Vehicle first.** No diagnosis, price or procedure until make, model, year, version, engine, fuel, transmission and mileage are known (`garage/<car>/vehicle.md`). The team asks instead of guessing.
 - **Every fact is a claim with a source.** Reports list each claim with its kind, source, source tier (1 official or OEM, 2 reputable, 3 forum) and confidence. `orchestration/protocol.py` rejects a sourced claim without a tier, high confidence without a tier 1 source, any spec (torque, capacity, fluid standard) without a tier 1 source, and tier 3 above low confidence. "Unknown" is a valid answer.
-- **An independent fact-checker** re-opens the sources of every spec, procedure, price and legal claim before the answer reaches you.
+- **An independent fact-checker** re-opens the sources of every spec, procedure, price and legal claim before the answer reaches you. `orchestration/verify_gate.py` blocks the run from finishing until it has; if the orchestrator ends anyway, `main.py` warns that the answer is unverified.
 - **Safety levels.** Green, amber (tools, jack stands, tier 1 specs) or red (airbags, high voltage, fuel lines, AC refrigerant, spring compression): red work gets the risk and a referral, never steps, and the protocol rejects a red report that carries steps.
+
+## Who talks to whom
+
+```mermaid
+flowchart LR
+    H([You]) <--> O[orchestrator]
+    O -->|brief| M[mechanic]
+    O -->|brief| P[price-analyst]
+    O -.->|on demand| MP[maintenance-planner]
+    O -.->|on demand| B[buying-inspector]
+    O -.->|on demand| PA[paperwork-advisor]
+    M & P & MP & B & PA -->|report with claims| O
+    O -->|artifacts + claim ids| F[fact-checker]
+    F -->|findings| O
+    M & P & F -.-> T[(tools: FIPE, NHTSA, DTC)]
+    M -.->|optional, read-only| OBD[(OBD-II adapter)]
+```
+
+Everything goes through the orchestrator: agents never call each other or you. Briefs and reports are strict JSON (`docs/protocol.md`).
 
 ## Agents
 
@@ -35,6 +54,8 @@ Numbers come from tools, not from model memory. Each prints the source's JSON wi
 | `python3 tools/nhtsa.py recalls\|complaints MAKE MODEL YEAR`, `vin VIN` | NHTSA (free, no key) | US-market recalls and complaints as leads, VIN decoding |
 | `python3 tools/dtc.py P0301` | Offline, SAE J2012 structure | What a fault code's characters mean; never the description |
 
+**Optional live OBD-II.** With an ELM327 adapter and [petrpatek/obd2-mcp-server](https://github.com/petrpatek/obd2-mcp-server), set `OBD2_MCP_BIN` and `OBD2_MCP_MODE` (`--mock` or `--ble`) and the mechanic reads codes, freeze frame and live data. Clearing codes is a write: `orchestration/mcp_gate.py` denies it unless you run with `--allow-write`. Without the variables the server is left out.
+
 Brazilian recalls, fines and restrictions need a gov.br login (Senatran portal or the Carteira Digital de Trânsito app), so the team gives you the steps instead.
 
 ## Usage
@@ -48,6 +69,19 @@ python orchestration/main.py "..." --profile economy        # cheapest models
 python orchestration/main.py "..." --model mechanic=opus    # one agent stronger
 python -m unittest discover orchestration                   # offline tests, no API key
 python orchestration/evals.py --dry-run                     # routing cases
+```
+
+## Structure
+
+```
+agents/<name>/      CLAUDE.md (prompt) + config.yaml (model, tools, limits, on_demand)
+workflows/          automotive.md: paths, call budgets, INTAKE / SAFETY / VERIFY gates
+shared/             evidence and safety rules, brief and report formats, JSON schemas
+tools/              fipe.py, nhtsa.py, dtc.py
+config/             models.yaml (profiles), mcp.yaml (optional OBD-II)
+orchestration/      runner, protocol, gates, evals, offline tests
+garage/             your cars (git-ignored except _template/)
+research/           source survey and design choices
 ```
 
 ## Cost

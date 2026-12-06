@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from loader import load_all
 from mcp_config import load_mcp, resolve
 from mcp_gate import check, sdk_hook
 
@@ -51,6 +52,39 @@ class CheckTest(unittest.TestCase):
 
 
 class ConfigTest(unittest.TestCase):
+    def test_repo_config(self):
+        servers = load_mcp()
+        self.assertEqual(set(servers), {"obd"})
+        agents = load_all(with_root=False)
+        self.assertEqual({n for n, a in agents.items() if a["mcp_write"]}, {"mechanic"})
+        policy = {"servers": ["obd"], "write": True}
+        for tool in ("read_dtc", "get_live_data", "get_freeze_frame", "list_modules", "explain_dtc"):
+            self.assertIsNone(check("mechanic", f"mcp__obd__{tool}", policy, servers, False), tool)
+        self.assertIn("--allow-write", check("mechanic", "mcp__obd__clear_dtc", policy, servers, False))
+        self.assertIsNone(check("mechanic", "mcp__obd__clear_dtc", policy, servers, True))
+
+    def test_command_hook_with_repo_agents(self):
+        def run(agent, tool, env=None):
+            payload = json.dumps({"tool_name": tool})
+            return subprocess.run([sys.executable, str(HERE / "mcp_gate.py"), agent], input=payload,
+                                  text=True, capture_output=True, env={**(env or {}), "PATH": ""}).returncode
+        self.assertEqual(run("mechanic", "mcp__obd__read_dtc"), 0)
+        self.assertEqual(run("mechanic", "mcp__obd__clear_dtc"), 2)
+        self.assertEqual(run("mechanic", "mcp__obd__clear_dtc", {"TEAM_ALLOW_WRITE": "1"}), 0)
+        self.assertEqual(run("fact-checker", "mcp__obd__read_dtc"), 2)  # not its server
+
+    def test_obd_left_out_without_its_variables(self):
+        ready, missing = resolve(["obd"], {})
+        self.assertEqual(ready, {})
+        self.assertEqual(missing, {"obd": ["OBD2_MCP_BIN", "OBD2_MCP_MODE"]})
+
+    def test_native_export_has_server_and_gate(self):
+        from export_native import frontmatter
+        fm = frontmatter(load_all(with_root=False)["mechanic"])
+        self.assertIn("mcp__obd__*", fm["tools"])
+        self.assertIn("${OBD2_MCP_BIN}", json.dumps(fm["mcpServers"]))
+        self.assertIn("mcp_gate.py", json.dumps(fm["hooks"]))
+
     def test_rejects_bad_files(self):
         bad = ["servers: {Meta__Ads: {read_tools: ['*'], config: {type: http, url: x}}}",
                "servers: {meta: {read_tools: [], config: {type: http, url: x}}}",
