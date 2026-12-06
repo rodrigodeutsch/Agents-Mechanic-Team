@@ -3,7 +3,7 @@
 Rules shared by all agents. Each agent also has its own `agents/<name>/CLAUDE.md`.
 
 ## Conventions
-- Everything in the repository is in English, whatever language the request uses: code, comments, docs, commits (Conventional Commits), branch names, PR titles and descriptions, agent artifacts, and JSON briefs and reports. Only the final answer to the human follows the human's language.
+- Everything in the repository is in English, whatever language the request uses: code, comments, docs, commits (Conventional Commits), branch names, PR titles and descriptions, agent artifacts, and JSON briefs and reports. Two exceptions follow the owner's language, Portuguese: `README.md` (the project is for Brazil) and the final answer to the human, which follows the human's language.
 - No secrets in the repository. Plates, VINs and owner data stay in `config/garage.yaml` and `garage/`, which git ignores (except the example and the template).
 - No agent edits files outside its scope (table below).
 - Report only real results. Never cite a source you did not open, and never state a number you did not read in a source or tool output.
