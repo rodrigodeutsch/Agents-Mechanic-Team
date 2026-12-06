@@ -260,15 +260,23 @@ async def run_request(request: str, mode: str, cwd: Path = BASE,
                       on_message: Callable[[Any], None] | None = None,
                       max_agent_calls: int | None = None, profile: str | None = None,
                       models: list[str] | None = None,
-                      with_agents: list[str] | None = None, allow_write: bool = False) -> RunRecord:
+                      with_agents: list[str] | None = None, allow_write: bool = False,
+                      car: str | None = None, no_car: bool = False) -> RunRecord:
     """Run one request through the orchestrator. `mode` is with-approval or autonomous;
-    the orchestrator receives it in the prompt."""
+    the orchestrator receives it in the prompt. Cars in config/garage.yaml are synced to
+    garage/<slug>/vehicle.md first, and the run's car (`car`, TEAM_CAR or the file's
+    default; none with `no_car`) is named in the prompt (orchestration/garage.py)."""
     from claude_agent_sdk import query
+    import garage as garage_config
+
+    cars = garage_config.load_garage()
+    slug = garage_config.pick_car(cars, car, no_car)
+    garage_config.sync(cars, Path(cwd) / "garage")
 
     gate = VerifyGate()
     options = build_options(cwd, mode, max_turns, max_budget_usd, max_agent_calls, profile, models,
                             request, with_agents, allow_write, gate)
-    prompt = f"Mode: {mode}\n\nRequest:\n{request}"
+    prompt = f"Mode: {mode}\n\n{garage_config.request_prefix(slug, cars)}Request:\n{request}"
     record = RunRecord()
     async for message in query(prompt=prompt, options=options):
         apply_message(record, message)

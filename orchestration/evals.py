@@ -38,7 +38,7 @@ CHECKED_KEYS = {"must_invoke", "must_not_invoke"}
 SIZES = {"answer", "small", "standard"}  # see agents/orchestrator/CLAUDE.md
 GATES = {"INTAKE", "VERIFY", "SAFETY"}  # see workflows/automotive.md
 KNOWN_KEYS = {"id", "request", "path", "gates", "notes", "size", "max_calls"} | CHECKED_KEYS
-COPY_IGNORE = shutil.ignore_patterns(".git", ".venv", "__pycache__", ".claude", "results")
+COPY_IGNORE = shutil.ignore_patterns(".git", ".venv", "__pycache__", ".claude", "results", "garage.yaml")
 
 
 def load_cases(path: Path = CASES_FILE) -> list[dict]:
@@ -101,7 +101,7 @@ async def run_case(case: dict, mode: str, max_turns: int | None,
     try:
         record = await run_request(case["request"], mode, cwd=workdir,
                                    max_turns=max_turns, max_budget_usd=max_budget_usd,
-                                   profile=profile, models=models)
+                                   profile=profile, models=models, no_car=True)
         error = None
     except Exception as e:  # keep going so one broken case does not lose the others
         record, error = RunRecord(), f"{type(e).__name__}: {e}"

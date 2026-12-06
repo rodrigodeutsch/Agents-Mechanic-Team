@@ -4,7 +4,7 @@ Rules shared by all agents. Each agent also has its own `agents/<name>/CLAUDE.md
 
 ## Conventions
 - Everything in the repository is in English, whatever language the request uses: code, comments, docs, commits (Conventional Commits), branch names, PR titles and descriptions, agent artifacts, and JSON briefs and reports. Only the final answer to the human follows the human's language.
-- No secrets in the repository. Plates, VINs and owner data stay in `garage/`, which git ignores except its template.
+- No secrets in the repository. Plates, VINs and owner data stay in `config/garage.yaml` and `garage/`, which git ignores (except the example and the template).
 - No agent edits files outside its scope (table below).
 - Report only real results. Never cite a source you did not open, and never state a number you did not read in a source or tool output.
 
@@ -13,7 +13,8 @@ Agents do not share context. The source of truth is the files:
 
 | Artifact | Owner | Path |
 |---|---|---|
-| Vehicle profile (make, model, year, version, engine, mileage, VIN) | orchestrator | `garage/<car>/vehicle.md` |
+| The human's own cars | the human | `config/garage.yaml` (git-ignored; example in `config/garage.example.yaml`), synced to `garage/<car>/vehicle.md` on every run |
+| Vehicle profile of any other car (one being bought) | orchestrator | `garage/<car>/vehicle.md` |
 | Diagnoses and repair guides | mechanic | `garage/<car>/repairs/` |
 | Price checks (car and parts) | price-analyst | `garage/<car>/prices/` |
 | Maintenance plan and service history | maintenance-planner | `garage/<car>/maintenance/` |

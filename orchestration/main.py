@@ -8,6 +8,7 @@ Usage:
   python orchestration/main.py "..." --model mechanic=opus      # one agent stronger
   python orchestration/main.py "..." --with buying-inspector    # force an on-demand agent
   python orchestration/main.py "Read the fault codes from my car" --allow-write   # e.g. clear codes after a repair
+  python orchestration/main.py "Is my car's 60,000 km service due?" --car onix   # config/garage.yaml
   python orchestration/main.py --dry-run     # only validates and lists the agents
 """
 import argparse
@@ -16,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+import garage
 from runner import format_usage, run_request, run_settings
 
 
@@ -32,11 +34,17 @@ def describe(name: str, a: dict) -> str:
 
 
 def dry_run(profile: str | None = None, models: list[str] | None = None,
-            request: str | None = None, with_agents: list[str] | None = None):
+            request: str | None = None, with_agents: list[str] | None = None,
+            car: str | None = None, no_car: bool = False):
     s = run_settings("with-approval", profile=profile, models=models,
                      request=request, with_agents=with_agents)
     print(f"mode={s['mode']} profile={s['profile']} max_agent_calls={s['max_agent_calls'] or '-'} "
           f"max_budget_usd={s['max_budget_usd'] or '-'}")
+    cars = garage.load_garage()
+    slug = garage.pick_car(cars, car, no_car)
+    if slug:
+        gaps = garage.missing(cars["cars"][slug])
+        print(f"car={slug}" + (f" missing={','.join(gaps)}" if gaps else ""))
     print(describe("orchestrator", s["orchestrator"]))
     for name, a in s["subagents"].items():
         print(describe(name, a))
@@ -45,10 +53,11 @@ def dry_run(profile: str | None = None, models: list[str] | None = None,
 async def run(request: str, mode: str, usage_out: Path | None,
               max_turns: int | None, max_budget_usd: float | None,
               max_agent_calls: int | None, profile: str | None, models: list[str] | None,
-              with_agents: list[str] | None, allow_write: bool = False):
+              with_agents: list[str] | None, allow_write: bool = False,
+              car: str | None = None, no_car: bool = False):
     record = await run_request(request, mode, max_turns=max_turns, max_budget_usd=max_budget_usd,
                                max_agent_calls=max_agent_calls, profile=profile, models=models,
-                               with_agents=with_agents, allow_write=allow_write)
+                               with_agents=with_agents, allow_write=allow_write, car=car, no_car=no_car)
     print(record.result or "")
     # Usage goes to stderr so stdout stays just the orchestrator's answer.
     print(f"\n[agents] {', '.join(record.agents_invoked) or 'none'}", file=sys.stderr)
@@ -82,14 +91,19 @@ def main():
                    help="your explicit yes for this run: agents with mcp_write may call MCP tools "
                         "that change something, such as clearing fault codes (config/mcp.yaml); "
                         "default: reads only")
+    p.add_argument("--car", metavar="SLUG",
+                   help="one of your cars in config/garage.yaml (default: TEAM_CAR or the file's default)")
+    p.add_argument("--no-car", action="store_true",
+                   help="do not attach your default car (a car you are buying, a general question)")
     args = p.parse_args()
 
     if args.dry_run:
-        dry_run(args.profile, args.model, args.request, args.with_agents)
+        dry_run(args.profile, args.model, args.request, args.with_agents, args.car, args.no_car)
     elif args.request:
         asyncio.run(run(args.request, args.mode, args.usage_out,
                         args.max_turns, args.max_budget_usd, args.max_agent_calls,
-                        args.profile, args.model, args.with_agents, args.allow_write))
+                        args.profile, args.model, args.with_agents, args.allow_write,
+                        args.car, args.no_car))
     else:
         p.error("provide a request or use --dry-run")
 

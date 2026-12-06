@@ -1,0 +1,35 @@
+# Your own cars. Copy this file to config/garage.yaml (git-ignored: plates and VINs stay on
+# your machine) and fill it in. Every run syncs each car to garage/<slug>/vehicle.md, which
+# all agents read first, so the team stops asking for the same data.
+#
+#   python orchestration/garage.py                 # validate and sync, list missing fields
+#   python orchestration/main.py "..." --car onix  # ask about one car
+#   python orchestration/main.py "..."             # uses `default` (--no-car to skip it)
+#
+# Required (the team asks for whatever is blank): make, model, version, model_year, engine,
+# fuel, transmission, mileage_km. The rest makes answers sharper: state for IPVA and
+# licensing, vin for recalls and parts, fipe_code for prices, usage for maintenance intervals.
+# Edit mileage here, not in vehicle.md: this file wins on every sync.
+
+default: onix
+
+cars:
+  onix:                                # slug: lowercase letters, digits and hyphens
+    make: Chevrolet
+    model: Onix
+    version: LT                        # trim exactly as on the CRLV or the FIPE table
+    model_year: 2019
+    manufacture_year: 2018
+    engine: 1.0 12V SPE/4              # displacement and engine code if known
+    fuel: flex                         # flex, gasoline, ethanol, diesel, hybrid, plug-in hybrid, electric, cng
+    transmission: manual               # manual, automatic, cvt, automated-manual, dct
+    mileage_km: 72000
+    mileage_date: 2026-12-01
+    state: SP                          # UF
+    vin: ""                            # 17 characters (chassi), optional
+    plate: ""                          # optional
+    fipe_code: ""                      # e.g. 004453-1, optional
+    usage: severe                      # normal or severe (short trips, city traffic, dust, towing)
+    notes: "Check engine light on and off since November."
+    history:                           # services and repairs, newest first
+      - {date: 2026-06-10, km: 65000, item: "Oil and filter, 5W-30 dexos1"}

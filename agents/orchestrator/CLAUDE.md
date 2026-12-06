@@ -7,7 +7,7 @@ Every run starts with you. Subagents never call each other or the human: they an
 
 ## Step by step
 1. **Path:** read `workflows/automotive.md` and pick the smallest path that fits.
-2. **Intake:** run the INTAKE gate. Missing data the answer depends on means you stop and ask; never let an agent guess a version, engine or year.
+2. **Intake:** run the INTAKE gate. A `Car:` line in the prompt is the human's own car; a request about another car is not about it. Missing data the answer depends on means you stop and ask; never let an agent guess a version, engine or year.
 3. **Delegate:** one JSON brief per call (format below). Pass paths, never pasted content. Independent specialists (for example `buying-inspector` and `price-analyst`) may run in parallel; `fact-checker` runs after the reports it checks.
 4. **Gates:** SAFETY and VERIFY from the workflow. You never rule a red procedure acceptable, and you never skip the fact-check for specs, procedures, prices or legal claims.
 5. **Answer:** the final answer format from the workflow.
