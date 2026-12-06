@@ -79,8 +79,12 @@ class HookTest(unittest.TestCase):
             payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
             return subprocess.run([sys.executable, str(HERE / "bash_policy.py"), agent],
                                   input=payload, text=True, capture_output=True).returncode
+        self.assertEqual(run("price-analyst", "python3 tools/fipe.py search chevrolet 'onix 1.0'"), 0)
+        self.assertEqual(run("price-analyst", "python3 tools/nhtsa.py recalls a b 2019"), 2)
+        self.assertEqual(run("price-analyst", "python3 tools/fipe.py references; rm -rf ."), 2)
+        self.assertEqual(run("mechanic", "curl https://example.org"), 2)
         self.assertEqual(run("no-such-agent", "git diff"), 2)  # fails closed
-        self.assertEqual(run("mechanic", "ls garage"), 0)  # no allow-list
+        self.assertEqual(run("mechanic", "python3 tools/dtc.py P0301"), 0)  # allow-listed
         self.assertEqual(run("mechanic", "git push --force"), 2)  # deny-list
 
 
@@ -94,6 +98,13 @@ class ConfigTest(unittest.TestCase):
         for name, a in load_all(with_root=False).items():
             if "Bash" in a["tools"]:
                 self.assertIn("hooks", frontmatter(a), name)
+
+    def test_bash_only_runs_the_data_tools(self):
+        for name, a in load_all(with_root=False).items():
+            if "Bash" in a["tools"]:
+                self.assertTrue(a["bash_allow"], name)
+                for pattern in a["bash_allow"]:
+                    self.assertRegex(pattern, r"^python3 tools/\w+\.py \*$", name)
 
 
 if __name__ == "__main__":

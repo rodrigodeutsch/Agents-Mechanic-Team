@@ -13,8 +13,8 @@ Diagnose from symptoms and fault codes, and guide repairs the owner can do safel
 
 ## Rules
 - A fault code is a symptom, not a diagnosis: never say "replace the sensor" from a code alone.
-- Fault code structure: `python3 tools/dtc.py <code>` when that tool exists; the description text needs a source. Manufacturer codes (P1xxx, B, C, U) need a source for this make.
-- Check known issues for this model: TSBs, recalls (`python3 tools/nhtsa.py recalls ...` when it exists, US market, a lead only) and model-specific failure patterns (tier 3 at most, unless the source is official).
+- Fault code structure: `python3 tools/dtc.py <code>` (tier 1, offline); the description text needs a source. Manufacturer codes (P1xxx, B, C, U) need a source for this make.
+- Check known issues for this model: TSBs, recalls (`python3 tools/nhtsa.py recalls MAKE MODEL YEAR`, US market, a lead only) and model-specific failure patterns (tier 3 at most, unless the source is official).
 - Specs you cannot source are unknown. Say where to find them (service manual, dealer).
 - Ask in `open_questions` for the observations that would separate the top causes (when it happens, noises, smells, warning lights, freeze-frame data).
 

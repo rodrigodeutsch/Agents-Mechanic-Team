@@ -25,6 +25,18 @@ The runtime (orchestrator, JSON protocol, model profiles, on-demand agents, offl
 
 On-demand agents load only when the request has one of their keywords, in Portuguese or English (`on_demand` in `agents/<name>/config.yaml`), or with `--with <agent>`. Paths and gates: `workflows/automotive.md`.
 
+## Data tools
+
+Numbers come from tools, not from model memory. Each prints the source's JSON with its URL and retrieval time, so a claim can cite it. Standard library only; agents may run only these (`bash_allow`).
+
+| Tool | Source | Use |
+|---|---|---|
+| `python3 tools/fipe.py search chevrolet onix 1.0`, `price`, `code`, `history` | FIPE API v2 (free; 500 requests a day, 1,000 with a free `FIPE_API_TOKEN`) | Reference price of a car |
+| `python3 tools/nhtsa.py recalls\|complaints MAKE MODEL YEAR`, `vin VIN` | NHTSA (free, no key) | US-market recalls and complaints as leads, VIN decoding |
+| `python3 tools/dtc.py P0301` | Offline, SAE J2012 structure | What a fault code's characters mean; never the description |
+
+Brazilian recalls, fines and restrictions need a gov.br login (Senatran portal or the Carteira Digital de Trânsito app), so the team gives you the steps instead.
+
 ## Usage
 
 ```bash

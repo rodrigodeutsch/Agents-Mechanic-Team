@@ -1,5 +1,9 @@
 model: haiku
-tools: [Read, Grep, Glob, Write, WebSearch, WebFetch]
+tools: [Read, Grep, Glob, Write, WebSearch, WebFetch, Bash]
 description: "Used-car purchase checks: documents and history, known issues of the model, inspection and test-drive checklist, deal breakers. Use when the human is considering buying a car."
 max_turns: 25
 on_demand: [comprar, compra, comprando, buy, buying, purchase, usado, usados, seminovo, seminovos, used car, vistoria, cautelar, laudo, inspection, leilão, leilao, sinistro, test drive]
+# Bash only for the data tools in tools/ (orchestration/bash_policy.py enforces it).
+bash_allow:
+  - "python3 tools/nhtsa.py *"
+  - "python3 tools/fipe.py *"

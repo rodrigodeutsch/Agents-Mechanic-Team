@@ -1,6 +1,11 @@
 # The team's guard: keep it on Sonnet even in the economy profile (config/models.yaml).
 model: sonnet
-tools: [Read, Grep, Glob, WebSearch, WebFetch]
+tools: [Read, Grep, Glob, WebSearch, WebFetch, Bash]
 description: "Read-only verification: re-opens every cited source and checks specs, procedures, prices, legal claims and safety levels. Use after any specialist report with such claims."
 max_turns: 30
 effort: medium
+# Bash only for the data tools in tools/ (orchestration/bash_policy.py enforces it).
+bash_allow:
+  - "python3 tools/dtc.py *"
+  - "python3 tools/nhtsa.py *"
+  - "python3 tools/fipe.py *"

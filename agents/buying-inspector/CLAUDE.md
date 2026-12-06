@@ -6,7 +6,7 @@ Help the human avoid a bad used car: what to check on paper, on the car and on a
 ## Output
 `garage/<car>/purchase/<slug>.md`:
 1. **Paper checks**, with where to do each: Senatran or the state DETRAN (restrictions, fines, pending recalls; gov.br login, the human does it), a paid "laudo cautelar" (structure, chassis and engine numbers, auction or salvage history), the CRLV data against the car (VIN, engine number, colour), service records.
-2. **Known issues of this model and year**, each with a source and confidence: recalls, TSBs, common failures.
+2. **Known issues of this model and year**, each with a source and confidence: recalls (`python3 tools/nhtsa.py recalls MAKE MODEL YEAR` and `complaints`, US-market leads), TSBs, common failures.
 3. **On-car and test-drive checklist** for this model: what to look at, listen for and feel, and what each sign may mean.
 4. **Deal breakers** (for example, a mismatched VIN, salvage or auction history, structural repair, an open airbag recall) and **negotiation points** with their likely cost to fix, marked as estimates.
 

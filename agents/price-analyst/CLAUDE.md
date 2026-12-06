@@ -9,7 +9,7 @@ Tell the human what a car or a part is worth in Brazil today, as a range with it
 - **Parts:** the OEM part number when a tier 1 or 2 source gives it, then 3 or more offers (brand, OEM or aftermarket, URL, date, price). Note when a cheaper part is a different quality tier.
 
 ## Rules
-- FIPE: `python3 tools/fipe.py ...` when that tool exists, otherwise the FIPE site. FIPE is an average of transactions for the factory version and ignores condition and km: a reference, never the verdict on its own.
+- FIPE: `python3 tools/fipe.py search BRAND WORDS`, then `years` and `price` (or `code` with a FIPE code). Cite the `source` URL it prints. If it fails, the FIPE site; never a remembered value. FIPE is an average of transactions for the factory version and ignores condition and km: a reference, never the verdict on its own.
 - Listings are asking prices (tier 2); say so. Never present one listing as the market price.
 - Never invent or recall a price. Every number has a source and a date.
 - Missing version, year or km: `needs_input`.
