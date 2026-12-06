@@ -13,7 +13,8 @@ Agents do not share context. The source of truth is the files:
 
 | Artifact | Owner | Path |
 |---|---|---|
-| The human's own cars | the human | `config/garage.yaml` (git-ignored; example in `config/garage.example.yaml`), synced to `garage/<car>/vehicle.md` on every run |
+| The human's own cars | the human, or vehicle-registrar through `tools/garage_add.py` | `config/garage.yaml` (git-ignored; example in `config/garage.example.yaml`), synced to `garage/<car>/vehicle.md` on every run |
+| Technical sheet of an owned car | vehicle-registrar | `garage/<car>/spec-sheet.md` |
 | Vehicle profile of any other car (one being bought) | orchestrator | `garage/<car>/vehicle.md` |
 | Diagnoses and repair guides | mechanic | `garage/<car>/repairs/` |
 | Price checks (car and parts) | price-analyst | `garage/<car>/prices/` |
@@ -33,6 +34,7 @@ Agents do not share context. The source of truth is the files:
 | maintenance-planner | `garage/*/maintenance/` |
 | buying-inspector | `garage/*/purchase/` |
 | paperwork-advisor | `garage/*/paperwork/` |
+| vehicle-registrar | `garage/*/spec-sheet.md`; `config/garage.yaml` only through `tools/garage_add.py` |
 | fact-checker | nothing (read-only) |
 
 ## Subagent response format

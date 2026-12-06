@@ -26,12 +26,13 @@ GARAGE_DIR = BASE / "garage"
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VIN = re.compile(r"^[A-HJ-NPR-Z0-9]{17}$")
 REQUIRED = ("make", "model", "version", "model_year", "engine", "fuel", "transmission", "mileage_km")
-OPTIONAL = ("manufacture_year", "mileage_date", "state", "vin", "plate", "fipe_code", "usage", "notes", "history")
+OPTIONAL = ("generation", "manufacture_year", "mileage_date", "state", "vin", "plate", "fipe_code", "usage", "notes", "history")
 FUELS = {"flex", "gasoline", "ethanol", "diesel", "hybrid", "plug-in hybrid", "electric", "cng"}
 TRANSMISSIONS = {"manual", "automatic", "cvt", "automated-manual", "dct"}
 USAGES = {"normal", "severe"}
 STATES = set("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split())
-LABELS = {"make": "Make", "model": "Model", "version": "Version / trim", "model_year": "Model year",
+LABELS = {"make": "Make", "model": "Model", "version": "Version / trim", "generation": "Generation",
+          "model_year": "Model year",
           "manufacture_year": "Manufacture year", "engine": "Engine", "fuel": "Fuel",
           "transmission": "Transmission", "mileage_km": "Mileage (km)", "mileage_date": "Mileage read on",
           "state": "State (UF)", "vin": "VIN / chassis", "plate": "Plate", "fipe_code": "FIPE code",
@@ -103,9 +104,15 @@ def missing(car: dict) -> list[str]:
     return [k for k in REQUIRED if blank(car.get(k))]
 
 
-def vehicle_md(slug: str, car: dict) -> str:
+SPEC_SHEET = "spec-sheet.md"
+
+
+def vehicle_md(slug: str, car: dict, has_sheet: bool = False) -> str:
     lines = [f"# Vehicle profile: {slug}", "",
              "Generated from config/garage.yaml; edit that file, not this one.", ""]
+    if has_sheet:
+        lines += [f"Technical sheet (specs, fluids, intervals, known issues, with sources): "
+                  f"garage/{slug}/{SPEC_SHEET}", ""]
     for key, label in LABELS.items():
         v = car.get(key)
         if key == "vin" and not blank(v):
@@ -127,7 +134,8 @@ def sync(garage: dict, out_dir: Path = GARAGE_DIR) -> list[Path]:
     for slug, car in garage["cars"].items():
         path = out_dir / slug / "vehicle.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(vehicle_md(slug, car), encoding="utf-8")
+        has_sheet = (path.parent / SPEC_SHEET).exists()
+        path.write_text(vehicle_md(slug, car, has_sheet), encoding="utf-8")
         written.append(path)
     return written
 

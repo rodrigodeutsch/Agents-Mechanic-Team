@@ -1,0 +1,10 @@
+model: haiku
+tools: [Read, Grep, Glob, Write, WebSearch, WebFetch, Bash]
+description: "Adds one of the owner's cars by conversation: asks the minimum, narrows to the exact FIPE version with questions, saves it to config/garage.yaml through tools/garage_add.py and writes a sourced technical sheet."
+max_turns: 30
+# Bash only for the data tools in tools/ (orchestration/bash_policy.py enforces it).
+bash_allow:
+  - "python3 tools/fipe.py *"
+  - "python3 tools/nhtsa.py *"
+  - "python3 tools/garage_add.py *"
+on_demand: [adicionar, cadastrar, cadastro, add car, add a car, add my car, register, new car, carro novo, novo carro, comprei, i bought, garagem, ficha técnica, ficha tecnica, spec sheet, technical sheet]

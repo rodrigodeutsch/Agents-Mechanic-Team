@@ -158,7 +158,8 @@ def build_options(cwd: Path = BASE, mode: str = "with-approval", max_turns: int 
                   max_budget_usd: float | None = None, max_agent_calls: int | None = None,
                   profile: str | None = None, models: list[str] | None = None,
                   request: str | None = None, with_agents: list[str] | None = None,
-                  allow_write: bool = False, gate: VerifyGate | None = None):
+                  allow_write: bool = False, gate: VerifyGate | None = None,
+                  resume: str | None = None):
     """The only place a run's SDK options are built: always the orchestrator, with its
     subagents, the protocol hooks, the VERIFY gate (`gate`, a new one if not given) and the
     optional limits."""
@@ -209,6 +210,7 @@ def build_options(cwd: Path = BASE, mode: str = "with-approval", max_turns: int 
             max_turns=s["max_turns"],
             max_budget_usd=s["max_budget_usd"],
             effort=orch["effort"],
+            resume=resume,
         ),
         hooks=hooks,
     )
@@ -261,11 +263,15 @@ async def run_request(request: str, mode: str, cwd: Path = BASE,
                       max_agent_calls: int | None = None, profile: str | None = None,
                       models: list[str] | None = None,
                       with_agents: list[str] | None = None, allow_write: bool = False,
-                      car: str | None = None, no_car: bool = False) -> RunRecord:
+                      car: str | None = None, no_car: bool = False,
+                      resume: str | None = None, conversation: str | None = None) -> RunRecord:
     """Run one request through the orchestrator. `mode` is with-approval or autonomous;
     the orchestrator receives it in the prompt. Cars in config/garage.yaml are synced to
     garage/<slug>/vehicle.md first, and the run's car (`car`, TEAM_CAR or the file's
-    default; none with `no_car`) is named in the prompt (orchestration/garage.py)."""
+    default; none with `no_car`) is named in the prompt (orchestration/garage.py).
+    `resume` continues an earlier run's session (main.py --interactive): `request` is then
+    the human's answer to that run's questions, and `conversation` (every message so far)
+    picks the on-demand agents, so a specialist loaded by the first message stays loaded."""
     from claude_agent_sdk import query
     import garage as garage_config
 
@@ -275,8 +281,11 @@ async def run_request(request: str, mode: str, cwd: Path = BASE,
 
     gate = VerifyGate()
     options = build_options(cwd, mode, max_turns, max_budget_usd, max_agent_calls, profile, models,
-                            request, with_agents, allow_write, gate)
-    prompt = f"Mode: {mode}\n\n{garage_config.request_prefix(slug, cars)}Request:\n{request}"
+                            conversation or request, with_agents, allow_write, gate, resume)
+    if resume:
+        prompt = f"The human answers:\n{request}"
+    else:
+        prompt = f"Mode: {mode}\n\n{garage_config.request_prefix(slug, cars)}Request:\n{request}"
     record = RunRecord()
     async for message in query(prompt=prompt, options=options):
         apply_message(record, message)

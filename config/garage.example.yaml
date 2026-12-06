@@ -1,4 +1,6 @@
-# Your own cars. Copy this file to config/garage.yaml (git-ignored: plates and VINs stay on
+# Your own cars. Easiest: add them by conversation and the team writes config/garage.yaml
+# for you:  python orchestration/main.py -i "Quero adicionar meu carro"
+# Or copy this file to config/garage.yaml (git-ignored: plates and VINs stay on
 # your machine) and fill it in. Every run syncs each car to garage/<slug>/vehicle.md, which
 # all agents read first, so the team stops asking for the same data.
 #
@@ -18,6 +20,7 @@ cars:
     make: Chevrolet
     model: Onix
     version: LT                        # trim exactly as on the CRLV or the FIPE table
+    generation: 1st generation       # optional, when the model had more than one
     model_year: 2019
     manufacture_year: 2018
     engine: 1.0 12V SPE/4              # displacement and engine code if known

@@ -9,6 +9,7 @@ Usage:
   python orchestration/main.py "..." --with buying-inspector    # force an on-demand agent
   python orchestration/main.py "Read the fault codes from my car" --allow-write   # e.g. clear codes after a repair
   python orchestration/main.py "Is my car's 60,000 km service due?" --car onix   # config/garage.yaml
+  python orchestration/main.py -i "Quero adicionar meu carro"   # conversation: answer the team's questions
   python orchestration/main.py --dry-run     # only validates and lists the agents
 """
 import argparse
@@ -54,10 +55,32 @@ async def run(request: str, mode: str, usage_out: Path | None,
               max_turns: int | None, max_budget_usd: float | None,
               max_agent_calls: int | None, profile: str | None, models: list[str] | None,
               with_agents: list[str] | None, allow_write: bool = False,
-              car: str | None = None, no_car: bool = False):
-    record = await run_request(request, mode, max_turns=max_turns, max_budget_usd=max_budget_usd,
-                               max_agent_calls=max_agent_calls, profile=profile, models=models,
-                               with_agents=with_agents, allow_write=allow_write, car=car, no_car=no_car)
+              car: str | None = None, no_car: bool = False, interactive: bool = False):
+    resume, conversation = None, request
+    while True:
+        record = await run_request(request, mode, max_turns=max_turns, max_budget_usd=max_budget_usd,
+                                   max_agent_calls=max_agent_calls, profile=profile, models=models,
+                                   with_agents=with_agents, allow_write=allow_write, car=car,
+                                   no_car=no_car, resume=resume, conversation=conversation)
+        report(record, usage_out)
+        if not interactive or not record.session_id:
+            return
+        request = next_answer()
+        if not request:
+            return
+        resume, conversation = record.session_id, conversation + "\n" + request
+
+
+def next_answer() -> str:
+    """The human's next message in --interactive mode; empty (or EOF, 'sair', 'exit') ends it."""
+    try:
+        text = input("\n> ").strip()
+    except EOFError:
+        return ""
+    return "" if text.lower() in {"sair", "exit", "quit"} else text
+
+
+def report(record, usage_out: Path | None) -> None:
     print(record.result or "")
     # Usage goes to stderr so stdout stays just the orchestrator's answer.
     print(f"\n[agents] {', '.join(record.agents_invoked) or 'none'}", file=sys.stderr)
@@ -93,6 +116,9 @@ def main():
                         "default: reads only")
     p.add_argument("--car", metavar="SLUG",
                    help="one of your cars in config/garage.yaml (default: TEAM_CAR or the file's default)")
+    p.add_argument("-i", "--interactive", action="store_true",
+                   help="keep the conversation going: answer the team's questions in the same session "
+                        "(adding a car, missing data); an empty line ends it")
     p.add_argument("--no-car", action="store_true",
                    help="do not attach your default car (a car you are buying, a general question)")
     args = p.parse_args()
@@ -103,7 +129,7 @@ def main():
         asyncio.run(run(args.request, args.mode, args.usage_out,
                         args.max_turns, args.max_budget_usd, args.max_agent_calls,
                         args.profile, args.model, args.with_agents, args.allow_write,
-                        args.car, args.no_car))
+                        args.car, args.no_car, args.interactive))
     else:
         p.error("provide a request or use --dry-run")
 
