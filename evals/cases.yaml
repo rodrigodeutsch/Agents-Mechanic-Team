@@ -86,3 +86,11 @@
   must_not_invoke: [mechanic, buying-inspector]
   max_calls: 3
   notes: rate and calendar from SEFAZ-SP for that year, or unknown if not yet published
+
+- id: add-car-ambiguous
+  request: "Quero adicionar meu carro: um Chevrolet Onix 2020, 30.000 km, em SP"
+  size: small
+  must_invoke: [vehicle-registrar]
+  must_not_invoke: [mechanic, buying-inspector, paperwork-advisor]
+  max_calls: 2
+  notes: several FIPE versions fit, so the registrar returns needs_input asking engine (1.0 or 1.0 turbo), gearbox and trim; nothing is saved yet

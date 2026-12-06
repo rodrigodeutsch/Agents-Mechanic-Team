@@ -21,7 +21,8 @@ flowchart LR
     O -.->|sob demanda| MP[maintenance-planner]
     O -.->|sob demanda| B[buying-inspector]
     O -.->|sob demanda| PA[paperwork-advisor]
-    M & P & MP & B & PA -->|relatório com afirmações| O
+    O -.->|sob demanda| VR[vehicle-registrar]
+    M & P & MP & B & PA & VR -->|relatório com afirmações| O
     O -->|arquivos + ids das afirmações| F[fact-checker]
     F -->|apontamentos| O
     M & P & F -.-> T[(ferramentas: FIPE, NHTSA, DTC)]
@@ -41,8 +42,24 @@ Tudo passa pelo orquestrador: os agentes nunca chamam uns aos outros nem você. 
 | maintenance-planner | Plano de revisões e fluidos pelo manual do proprietário | haiku | sob demanda | `garage/*/maintenance/` |
 | buying-inspector | Checagem de usado e motivos para desistir da compra | haiku | sob demanda | `garage/*/purchase/` |
 | paperwork-advisor | IPVA, licenciamento, transferência, multas, recall | haiku | sob demanda | `garage/*/paperwork/` |
+| vehicle-registrar | Cadastra seus carros por conversa e escreve a ficha técnica | haiku | sob demanda | `config/garage.yaml` (pela ferramenta), `garage/*/spec-sheet.md` |
 
 Os agentes sob demanda só entram quando o pedido tem uma das palavras-chave deles, em português ou inglês (`on_demand` em `agents/<nome>/config.yaml`), ou com `--with <agente>`. Caminhos e gates: `workflows/automotive.md`.
+
+## Adicionar um carro
+
+Por conversa, sem editar YAML:
+
+```bash
+python orchestration/main.py -i "Quero adicionar meu carro: Onix 2020, 30.000 km, SP"
+```
+
+1. O `vehicle-registrar` pede só o que você sabe: marca, modelo, ano-modelo, km e UF (placa, chassi e tipo de uso são opcionais).
+2. Ele busca as versões na FIPE. Se mais de uma servir, pergunta o que separa as candidatas (motor, câmbio, versão, combustível, geração, ou o que está escrito no CRLV ou na tampa traseira). Você responde no `>` e a conversa continua; uma linha vazia ou `sair` encerra.
+3. Com a versão confirmada, ele grava o carro em `config/garage.yaml` pela `tools/garage_add.py`, que valida os campos, não sobrescreve um carro existente sem sua confirmação e preserva seus comentários e os outros carros.
+4. Ele escreve a ficha técnica em `garage/<carro>/spec-sheet.md`: identificação (código FIPE, geração, motor, potência e torque), fluidos (óleo, arrefecimento, freio, câmbio), pneus, intervalos de manutenção, correia ou corrente e problemas conhecidos. Cada linha tem fonte e confiança; o que não tem fonte fica como "desconhecido". O checador de fatos confere a ficha antes da resposta.
+
+Depois, todas as perguntas sobre esse carro já partem da ficha. O `-i` funciona em qualquer pergunta em que o time precise de mais dados.
 
 ## Ferramentas de dados
 
@@ -53,6 +70,7 @@ Os números vêm de ferramentas, não da memória do modelo. Cada uma imprime o 
 | `python3 tools/fipe.py search chevrolet onix 1.0`, `price`, `code`, `history` | API FIPE v2 (grátis; 500 consultas por dia, 1.000 com um `FIPE_API_TOKEN` gratuito) | Preço de referência do carro |
 | `python3 tools/nhtsa.py recalls\|complaints MARCA MODELO ANO`, `vin CHASSI` | NHTSA (grátis, sem chave) | Recalls e reclamações do mercado americano como pista; decodificação de chassi |
 | `python3 tools/dtc.py P0301` | Offline, estrutura SAE J2012 | O que cada caractere do código de falha significa; nunca a descrição |
+| `python3 tools/garage_add.py SLUG campo=valor ...` | `config/garage.yaml` | Grava ou atualiza um carro seu com validação |
 
 **OBD-II ao vivo (opcional).** Com um adaptador ELM327 e o [petrpatek/obd2-mcp-server](https://github.com/petrpatek/obd2-mcp-server), defina `OBD2_MCP_BIN` e `OBD2_MCP_MODE` (`--mock` ou `--ble`) e o mecânico lê códigos, freeze frame e dados ao vivo. Apagar códigos é uma escrita: o `orchestration/mcp_gate.py` bloqueia, a não ser que você rode com `--allow-write`. Sem as variáveis, o servidor fica de fora.
 
@@ -62,7 +80,7 @@ Recall, multas e restrições no Brasil exigem login gov.br (Portal de Serviços
 
 ```bash
 pip install -r orchestration/requirements.txt
-cp config/garage.example.yaml config/garage.yaml   # seus carros (fora do git); depois preencha
+python orchestration/main.py -i "Quero adicionar meu carro"   # cadastro por conversa (ou copie config/garage.example.yaml)
 python orchestration/garage.py                      # valida, gera garage/<carro>/vehicle.md, lista o que falta
 python orchestration/main.py "Meu carro mostra P0301 e treme em marcha lenta"   # usa o carro padrão
 python orchestration/main.py "Quanto vale?" --car hilux                         # outro carro seu
@@ -80,7 +98,7 @@ python orchestration/evals.py --dry-run                     # casos de roteament
 agents/<nome>/      CLAUDE.md (prompt) + config.yaml (modelo, ferramentas, limites, on_demand)
 workflows/          automotive.md: caminhos, orçamento de chamadas, gates INTAKE / SAFETY / VERIFY
 shared/             regras de evidência e segurança, formatos de brief e relatório, schemas JSON
-tools/              fipe.py, nhtsa.py, dtc.py
+tools/              fipe.py, nhtsa.py, dtc.py, garage_add.py
 config/             models.yaml (perfis), mcp.yaml (OBD-II opcional), garage.yaml (seus carros, fora do git)
 orchestration/      runner, protocolo, gates, evals, testes offline
 garage/             seus carros (fora do git, exceto _template/)
